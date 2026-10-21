@@ -191,7 +191,9 @@ helpers.
   doesn't belong in the base layer.
 - **Profiles may use AUR when a tool isn't in the official repos**, via the
   established build-as-user pattern (grant passwordless sudo, then loop
-  `git clone` + `makepkg -si` as uid 1000 — see `reversing/Dockerfile`).
+  `git clone` + `makepkg -si` as uid 1000, with `|| exit 1` per iteration so a
+  broken AUR package fails the build instead of being silently skipped — see
+  `reversing/Dockerfile`).
   Prefer an official package whenever one exists.
 - Keep `pacman` invocations grouped per logical concern for readable Docker
   layer caching; splitting further for finer cache granularity is fine.

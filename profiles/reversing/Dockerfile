@@ -49,13 +49,15 @@ RUN pacman -Syu --noconfirm \
     mingw-w64-binutils && \
     echo "user ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/user
 
-# Install AUR packages
+# Install AUR packages. apktool uses the -bin package (upstream release jar):
+# the source package pins an exact java-environment version and breaks every
+# time Arch bumps jdk-openjdk.
 USER 1000
-RUN for pkg in android-apktool android-sdk-build-tools tio magika sasquatch; do \
+RUN for pkg in android-apktool-bin android-sdk-build-tools tio magika sasquatch; do \
     git clone https://aur.archlinux.org/$pkg.git /tmp/$pkg && \
     cd /tmp/$pkg && \
     makepkg -si --noconfirm && \
-    cd /tmp && rm -rf /tmp/$pkg; \
+    cd /tmp && rm -rf /tmp/$pkg || exit 1; \
     done
 
 # Install Python packages via pip (asdf Python)

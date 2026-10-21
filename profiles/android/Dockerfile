@@ -56,7 +56,7 @@ RUN for pkg in ncurses5-compat-libs android-sdk-build-tools; do \
     git clone https://aur.archlinux.org/$pkg.git /tmp/$pkg && \
     cd /tmp/$pkg && \
     makepkg -si --noconfirm --skippgpcheck && \
-    cd /tmp && rm -rf /tmp/$pkg; \
+    cd /tmp && rm -rf /tmp/$pkg || exit 1; \
     done
 
 # ccache tuning for Android builds (LineageOS recommends 50G+)

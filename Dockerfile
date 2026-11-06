@@ -122,6 +122,9 @@ RUN mkdir -p ~/.claude ~/.config/claude/mcp.d ~/skills/.claude/skills \
 COPY --chown=$UID:$GID templates/AGENTS.md /work/AGENTS.md
 COPY --chown=$UID:$GID templates/CLAUDE.md /work/CLAUDE.md
 COPY --chown=$UID:$GID templates/mcp.d/ /work/.config/claude/mcp.d/
+# Kimi has no --mcp-config flag; the --kimi launchers run this to merge the
+# mcp.d/*.json servers above into a throwaway copy of the user's mcp.json.
+COPY --chown=$UID:$GID templates/dev-kimi-mcp /work/.local/bin/dev-kimi-mcp
 # Baked Ollama provider config for opencode, selected only when a wrapper is run
 # with --ollama (via OPENCODE_CONFIG). Lives at /work, outside every mount, so a
 # bind-mounted ~/.config/opencode never shadows it.

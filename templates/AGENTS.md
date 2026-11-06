@@ -47,6 +47,8 @@ session:
 - **opencode** (`opencode`) — an alternative TUI agent; just run `opencode`.
 - **Kimi Code CLI** (`kimi`) — Moonshot AI's terminal coding agent; just run
   `kimi`. Config, MCP servers, and OAuth credentials all live under `~/.kimi-code`.
+  The image's baked MCP servers are merged into `~/.kimi-code/mcp.json` at
+  launch; that file is a throwaway copy, so edits to it don't persist.
 - **Pi** (`pi`) — a minimal agent harness ([pi.dev](https://pi.dev)); just run
   `pi`. Auth, models, settings, and sessions all live under `~/.pi`.
 

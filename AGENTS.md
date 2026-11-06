@@ -77,6 +77,14 @@ This is the lens for maintaining profiles:
   it's how the baked MCP servers (base `shell-session-mcp`, plus any profile
   `mcp.d/*.json` like reversing's r2) reach the agent. The two helpers must stay
   in parity; the VM path silently dropped this once already.
+- **Kimi gets the same baked MCP servers via an `mcp.json` overlay**, since it
+  has no `--mcp-config`: `dev_{docker,vm}_mount_kimi` bind-mount a throwaway
+  copy of the host's `~/.kimi-code/mcp.json` over `/work/.kimi-code/mcp.json`
+  and set `DEV_KIMI_MCP=1`; the kimi launch cmd runs `dev-kimi-mcp ;` (baked
+  from `templates/dev-kimi-mcp`) to merge `mcp.d/*.json` into that copy. The
+  helper is a no-op without `DEV_KIMI_MCP=1` and must never write the host
+  file (an agent-planted stdio server there would run on the host). Keep both
+  paths in parity.
 - **Launcher args are built as bash arrays**, expanded `"${DOCKER_ARGS[@]}"`,
   and any value that crosses a shell layer (`zsh -ic` → tmux, or `vagrant ssh
   -c`) is quoted with `dev_shq` / `dev_join_cmd` from `common.sh`. Don't go back

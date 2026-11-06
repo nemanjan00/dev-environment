@@ -1,0 +1,25 @@
+#!/bin/sh
+# dev-kimi-mcp — give Kimi Code the image's baked MCP servers.
+#
+# Claude gets /work/.config/claude/mcp.d/*.json via --mcp-config; Kimi has no
+# such flag and only reads $KIMI_CODE_HOME/mcp.json (host-mounted), the
+# project's .mcp.json, or <cwd>/.kimi-code/mcp.json — all host files. So the
+# launcher (dev-docker/dev-vm --kimi) bind-mounts a THROWAWAY COPY of the host's
+# ~/.kimi-code/mcp.json over /work/.kimi-code/mcp.json, sets DEV_KIMI_MCP=1,
+# and runs this before `kimi`. We merge the baked servers into that copy;
+# on a name collision the user's own entry wins.
+#
+# Without DEV_KIMI_MCP=1 this is a no-op, so it can never rewrite the host's
+# real mcp.json. Any failure leaves the file untouched — kimi still starts.
+[ "${DEV_KIMI_MCP:-}" = 1 ] || exit 0
+target=/work/.kimi-code/mcp.json
+merged="$(jq -s '
+    (.[:-1] | map(.mcpServers // {}) | add // {}) as $baked
+    | .[-1] | .mcpServers = ($baked + (.mcpServers // {}))
+  ' /work/.config/claude/mcp.d/*.json "$target")" || {
+  echo "dev-kimi-mcp: could not merge baked MCP servers into $target" >&2
+  exit 0
+}
+# Write in place (no rename): $target is a single-file bind mount, and
+# replacing its inode would detach it from the mount.
+printf '%s\n' "$merged" > "$target"

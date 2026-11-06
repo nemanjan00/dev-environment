@@ -100,6 +100,8 @@ dev_vm_resolve_opencode() {
 dev_vm_resolve_kimi() {
   export KIMI_CONFIG_DIR="${KIMI_CONFIG_DIR:-${HOME}/.kimi-code}"
   mkdir -p "$KIMI_CONFIG_DIR"
+  # Mountpoint for the mcp.json overlay (see dev_vm_mount_kimi).
+  [ -f "$KIMI_CONFIG_DIR/mcp.json" ] || printf '{}\n' > "$KIMI_CONFIG_DIR/mcp.json"
 }
 
 # Resolve + export the Pi coding agent config dir. The Vagrantfile turns
@@ -146,9 +148,14 @@ dev_vm_mount_opencode() {
   DOCKER_ARGS+=(-v /opencode-data:/work/.local/share/opencode)
 }
 
-# Kimi Code CLI config, synced into the VM at /kimi-config.
+# Kimi Code CLI config, synced into the VM at /kimi-config. mcp.json is shadowed
+# by a throwaway copy pushed into the VM, which dev-kimi-mcp merges the baked
+# mcp.d servers into — parity with dev_docker_mount_kimi (see there for why).
 dev_vm_mount_kimi() {
+  vagrant ssh -c "cat > /tmp/kimi-mcp.json" < "$KIMI_CONFIG_DIR/mcp.json"
   DOCKER_ARGS+=(-v /kimi-config:/work/.kimi-code)
+  DOCKER_ARGS+=(-v /tmp/kimi-mcp.json:/work/.kimi-code/mcp.json)
+  DOCKER_ARGS+=(-e DEV_KIMI_MCP=1)
 }
 
 # Pi coding agent config, synced into the VM at /pi-config.
@@ -180,7 +187,9 @@ dev_vm_launch_cmd() {
       if [ "$#" -gt 0 ]; then printf ' %s' "$(dev_join_cmd "$@")"; fi
       ;;
     kimi)
-      printf 'kimi --yolo'
+      # dev-kimi-mcp merges the baked mcp.d servers first (kimi has no
+      # --mcp-config); `;` so kimi still starts if that step fails.
+      printf 'dev-kimi-mcp ; kimi --yolo'
       if [ "$#" -gt 0 ]; then printf ' %s' "$(dev_join_cmd "$@")"; fi
       ;;
     pi)

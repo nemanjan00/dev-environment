@@ -410,6 +410,14 @@ Platform API key) persists across throwaway containers. Same trust boundary
 as `~/.claude`: treat anything reachable from `~/.kimi-code` as visible to the
 sandboxed agent.
 
+Kimi has no `--mcp-config` flag, so to give it the image's baked MCP servers
+(`shell-session-mcp`, plus profile ones like reversing's `r2`) the launcher
+mounts a **throwaway copy** of your `~/.kimi-code/mcp.json` over the real one
+and merges the baked servers into that copy at startup (your own entries win
+on a name clash). Your host `mcp.json` is never written by the sandbox — it is
+only created as `{}` if missing (docker needs a mountpoint). MCP changes made
+from *inside* the sandbox therefore don't persist; edit `mcp.json` on the host.
+
 > **Heads up:** Kimi Code also vendors and self-updates its own binary into
 > `~/.kimi-code/bin/` (via its `updates/` machinery). Because that whole
 > directory is host-mounted, a sandboxed agent that can write there can plant

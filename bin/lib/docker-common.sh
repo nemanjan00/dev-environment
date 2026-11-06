@@ -118,10 +118,21 @@ dev_docker_mount_opencode() {
 # there), so the same caveat as dev_docker_mount_claude applies — the unleashed
 # agent can read OAuth credentials and every other project's session history
 # under ~/.kimi-code/sessions/*. See README "What gets mounted".
+#
+# MCP: Kimi has no --mcp-config flag, so the baked mcp.d servers are merged (by
+# dev-kimi-mcp, in-container) into a throwaway copy of mcp.json that shadows the
+# host's. The host file is never written by the sandbox — which also stops an
+# agent from planting a stdio server that would run on the HOST next time (the
+# kimi analogue of dev_docker_persist_oauth's mcpServers guard). The mountpoint
+# must exist on the host or docker creates an empty, invalid-JSON file there.
 dev_docker_mount_kimi() {
   local dir="${HOME}/.kimi-code"
   mkdir -p "$dir"
+  [ -f "$dir/mcp.json" ] || printf '{}\n' > "$dir/mcp.json"
+  cp "$dir/mcp.json" "$TMPDIR_CONFIG/kimi-mcp.json"
   DOCKER_ARGS+=(-v "$dir:/work/.kimi-code")
+  DOCKER_ARGS+=(-v "$TMPDIR_CONFIG/kimi-mcp.json:/work/.kimi-code/mcp.json")
+  DOCKER_ARGS+=(-e DEV_KIMI_MCP=1)
 }
 
 # Pi coding agent auth + state. Everything (auth.json, models.json, settings,
@@ -277,7 +288,9 @@ dev_docker_launch_cmd() {
       if [ "$#" -gt 0 ]; then printf ' %s' "$(dev_join_cmd "$@")"; fi
       ;;
     kimi)
-      printf 'kimi --yolo'
+      # dev-kimi-mcp merges the baked mcp.d servers first (kimi has no
+      # --mcp-config); `;` so kimi still starts if that step fails.
+      printf 'dev-kimi-mcp ; kimi --yolo'
       if [ "$#" -gt 0 ]; then printf ' %s' "$(dev_join_cmd "$@")"; fi
       ;;
     pi)

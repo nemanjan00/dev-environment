@@ -290,7 +290,7 @@ dev_docker_launch_cmd() {
     kimi)
       # dev-kimi-mcp merges the baked mcp.d servers first (kimi has no
       # --mcp-config); `;` so kimi still starts if that step fails.
-      printf 'dev-kimi-mcp ; kimi --yolo'
+      printf 'dev-kimi-mcp ; kimi --auto'
       if [ "$#" -gt 0 ]; then printf ' %s' "$(dev_join_cmd "$@")"; fi
       ;;
     pi)

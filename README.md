@@ -401,8 +401,8 @@ kimi-docker            # == dev-docker --kimi
 kimi-vm                # == dev-vm --kimi
 ```
 
-Kimi Code runs with `--yolo` (its permission-skip flag) since the environment
-is sandboxed, same rationale as Claude's `--dangerously-skip-permissions`.
+Kimi Code runs with `--auto` (its never-ask mode; `--yolo` still prompts on
+risky actions) since the environment is sandboxed, same rationale as Claude's `--dangerously-skip-permissions`.
 Everything — `config.toml`, `mcp.json`, OAuth credentials
 (`credentials/`), and session state — lives under one `~/.kimi-code`, which is
 mounted read-write from the host so a `/login` (OAuth or a Moonshot AI

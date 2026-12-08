@@ -41,6 +41,14 @@ physics. One flag, no extra code.
 
 ## Headless vs. headed (Xvfb)
 
+**If `$DISPLAY` is already set, a display is attached for you** (for example a
+harness's Desktop view that people can watch and screenshot). Use it as is:
+launch headed and the window shows up there. Don't start your own `Xvfb` or
+wrap commands in `xvfb-run` then, or the browser draws on a private display
+nobody can see. Check with `echo $DISPLAY`.
+
+Only when `$DISPLAY` is empty, make your own:
+
 CloakBrowser patches the headless UA leak, so **headless mode works
 against most detectors**. For the strongest stealth (and to match the
 vendor's published reCAPTCHA v3 / Turnstile scores), run **headed**
@@ -64,9 +72,10 @@ the base image, so they're available here.
 
 ## Seeing the page from a Claude session
 
-There is no attached display — `xvfb-run` gives the browser a framebuffer
-to render into, but nothing renders it back to you. Capture state via
-Playwright instead and read the resulting file:
+Without an attached display, `xvfb-run` gives the browser a framebuffer to
+render into, but nothing renders it back to you. Either way, the reliable
+way to see the page is a Playwright screenshot of the page itself (not of
+the whole screen), then read the file:
 
 ```python
 import os, subprocess

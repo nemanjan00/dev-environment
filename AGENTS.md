@@ -44,6 +44,8 @@ This is the lens for maintaining profiles:
     stdout (bind mounts, env) when the profile is selected. See `android`.
   - `mcp.d/*.json` (optional) — MCP server configs for the profile. See
     `reversing/mcp.d/r2.json`.
+  - `description` — one-line summary, applied by CI as the OCI image
+    description label (required; the base image's lives in `build.yml`).
 - `.github/workflows/build.yml` — CI: builds base, then every profile. Base
   profiles are a **matrix**; `reversing` is a dedicated job, and the profiles
   that extend it (`analyst`, `ctf`) are a `chained` matrix that `needs:
@@ -142,7 +144,13 @@ matrix entry (see the `analyst` job in `build.yml`).
    - if it extends `base`, append `<name>` to the `profile` matrix;
    - if it extends another profile, add a dedicated job with `needs:` on that
      profile's build (mirror the `analyst` job).
-5. Optional: add `docker-args.sh` for runtime mounts/env, `mcp.d/*.json`
+5. Create `profiles/<name>/description` — one line (≲100 chars) saying what
+   the image is for. CI sets it as the `org.opencontainers.image.description`
+   label (alongside `title`, `source`, `revision`); the `coverage` job fails
+   if it's missing. Labels are applied with `docker build --label` in CI, not
+   `LABEL` in Dockerfiles, because `LABEL` inherits through `FROM` and a
+   profile that forgot to override would claim to be its parent.
+6. Optional: add `docker-args.sh` for runtime mounts/env, `mcp.d/*.json`
    for MCP servers, or a bundled Claude skill (see "Shipping a Claude skill"
    below).
 

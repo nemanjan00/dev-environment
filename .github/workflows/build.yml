@@ -13,6 +13,7 @@ concurrency:
 
 env:
   IMAGE: nemanjan00/dev
+  BASE_DESCRIPTION: "Claude Code sandbox dev environment: zsh, Neovim, tmux, Node/Python, Claude Code, opencode"
 
 # Push only from master; pull_request runs build every image (catching breakage
 # and new-profile drift pre-merge) but never push, so a PR can't poison a tag.
@@ -32,6 +33,14 @@ jobs:
               || { echo "::error::profile '$name' is not wired into build.yml"; missing=1; }
           done
           exit "$missing"
+      - name: Every profile must have a one-line description (OCI image label)
+        run: |
+          missing=0
+          for d in profiles/*/; do
+            [ -s "${d}description" ] \
+              || { echo "::error::profile '$(basename "$d")' has no ${d}description"; missing=1; }
+          done
+          exit "$missing"
 
   base:
     needs: coverage
@@ -45,7 +54,13 @@ jobs:
           username: nemanjan00
           password: ${{ secrets.DOCKERHUB_TOKEN }}
       - name: Build base
-        run: docker build --pull -t "$IMAGE:base" -t "$IMAGE:base-$GITHUB_SHA" .
+        run: |
+          docker build --pull \
+            --label "org.opencontainers.image.title=$IMAGE:base" \
+            --label "org.opencontainers.image.description=$BASE_DESCRIPTION" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            -t "$IMAGE:base" -t "$IMAGE:base-$GITHUB_SHA" .
       - name: Push base
         if: github.event_name == 'push'
         run: |
@@ -72,7 +87,13 @@ jobs:
           username: nemanjan00
           password: ${{ secrets.DOCKERHUB_TOKEN }}
       - name: Build ${{ matrix.profile }}
-        run: docker build --pull -t "$IMAGE:${{ matrix.profile }}" -t "$IMAGE:${{ matrix.profile }}-$GITHUB_SHA" "profiles/${{ matrix.profile }}"
+        run: |
+          docker build --pull \
+            --label "org.opencontainers.image.title=$IMAGE:${{ matrix.profile }}" \
+            --label "org.opencontainers.image.description=$(cat "profiles/${{ matrix.profile }}/description")" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            -t "$IMAGE:${{ matrix.profile }}" -t "$IMAGE:${{ matrix.profile }}-$GITHUB_SHA" "profiles/${{ matrix.profile }}"
       - name: Push ${{ matrix.profile }}
         if: github.event_name == 'push'
         run: |
@@ -93,7 +114,13 @@ jobs:
           username: nemanjan00
           password: ${{ secrets.DOCKERHUB_TOKEN }}
       - name: Build reversing
-        run: docker build --pull -t "$IMAGE:reversing" -t "$IMAGE:reversing-$GITHUB_SHA" profiles/reversing
+        run: |
+          docker build --pull \
+            --label "org.opencontainers.image.title=$IMAGE:reversing" \
+            --label "org.opencontainers.image.description=$(cat profiles/reversing/description)" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            -t "$IMAGE:reversing" -t "$IMAGE:reversing-$GITHUB_SHA" profiles/reversing
       - name: Push reversing
         if: github.event_name == 'push'
         run: |
@@ -118,7 +145,13 @@ jobs:
           username: nemanjan00
           password: ${{ secrets.DOCKERHUB_TOKEN }}
       - name: Build ${{ matrix.profile }}
-        run: docker build --pull -t "$IMAGE:${{ matrix.profile }}" -t "$IMAGE:${{ matrix.profile }}-$GITHUB_SHA" "profiles/${{ matrix.profile }}"
+        run: |
+          docker build --pull \
+            --label "org.opencontainers.image.title=$IMAGE:${{ matrix.profile }}" \
+            --label "org.opencontainers.image.description=$(cat "profiles/${{ matrix.profile }}/description")" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            -t "$IMAGE:${{ matrix.profile }}" -t "$IMAGE:${{ matrix.profile }}-$GITHUB_SHA" "profiles/${{ matrix.profile }}"
       - name: Push ${{ matrix.profile }}
         if: github.event_name == 'push'
         run: |
